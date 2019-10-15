@@ -1,4 +1,12 @@
-### Collection
-TODO
-### Prepoceesing steps
-TODO
+## Collection of data
+There is a publicly available Duckietown simulator python app with open and editable source code, commonly known as [gym-duckietown](https://github.com/duckietown/gym-duckietown). Using this repository as a base we modified the source code such a way that we could extract pictures where the right lane was annotated.
+
+When we would like to render images with right lane highlighted the program renders the environment using a different, pre-annotated set of tile images. In these pre-annotated tiles the right lane was highlighted in red, while the rest of the picture remained the same. As both lanes could be the "right lane" as the Duckiebot would turn we had to annotate all tiles twice, once for each lane on the picture.
+## Prepocessing steps
+The preprocessing steps involved handling the originally saved, raw data into an image stream of what the Duckiebot "saw" and into a binary image stream where the pixels part of the right lane were 255, whilethe others were black (or 0).
+
+The original data (ie. what the Duckiebot "saw") had to be postprocessed as during the capture process, the video stream was written using the OpenCV library which handles by default images in BGR channel order. This could not be modified in the VideoWriter class thus we opted for leaving it as a postprocessing step rather to do it real-time that would have made the capturing slower. Switching from BGR to RGB was the only modification on this raw original frame sequence.
+
+The annotated data had to be binarized in order to make it more easily learnable by the neural network. As the difference between the original and the annotated pictures was only the color of annotated parts, this step was simply made by taking the difference of the two pictures. This resulted in a mostly black image with the pixels of right lane left with the texture of the road (in a bit of red) Binarization was done by converting this colored image to grayscale and applying a threshold to select not completely black pixels (ie. 0 pixels) and changing their value to the same (in this case, 255)
+
+As there could have remained some noises on the binarized picture, we applied the morphological opening operator to remove white noise pixels, then the morphological closing operator to remove black pixels surrounded by only whites. Both of these was done using a 5x5 kernel.
